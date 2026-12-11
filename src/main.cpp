@@ -15,7 +15,10 @@
 #include <string>
 #include <system_error>
 #include <sys/wait.h>
+#include <unistd.h>
+#include <ctime>
 #include <utility>
+#include "support_notice.hpp"
 #include <vector>
 
 namespace {
@@ -358,6 +361,7 @@ int main(int argc,char **argv){
     if(stack_size<1||stack_size>10000000){std::cerr<<"numlangc: stack size must be between 1 and 10000000\n";return 1;}
     if(run&&!output.empty()){std::cerr<<"numlangc: choose either --run or -o/--output, not both\n";return 1;}
     if(!run&&output.empty()){std::cerr<<"numlangc: specify -o <output.c> or --run\n";return 1;}
+    numlang::support::maybeShowSupportHint(std::cerr, isatty(STDOUT_FILENO) && isatty(STDERR_FILENO), numlang::support::defaultStatePath(), static_cast<long long>(std::time(nullptr)));
     std::ifstream in(input);if(!in){std::cerr<<"numlangc: cannot read source file: "<<input<<"\n";return 1;}
     std::stringstream source;source<<in.rdbuf();
     try{
