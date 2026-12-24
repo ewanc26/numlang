@@ -31,10 +31,8 @@ class ParseError(Exception):
     """Raised on malformed syntax — unexpected tokens or structural errors."""
 
 
-# -----------------------------------------------------------------------
 # Numeric opcode tables
 # All keys are plain integers — float literals bypass this table entirely.
-# -----------------------------------------------------------------------
 
 _COMPARE_OPS: dict[int, str] = {
     10: "LT",
@@ -128,9 +126,7 @@ _SPECIAL_NUMS: dict[int, str] = {
     # outside of that context it is treated as a plain numeric push.
 }
 
-# -----------------------------------------------------------------------
 # Keywords of the memory model. They are ID tokens; the parser decides.
-# -----------------------------------------------------------------------
 
 _TYPE_WORDS = frozenset(
     {"int", "char", "short", "long", "unsigned", "signed", "float", "double", "_Bool"}
@@ -179,10 +175,6 @@ class Parser:
         tokens = lexer.tokenize()
         return cls(tokens)
 
-    # ------------------------------------------------------------------
-    # Public
-    # ------------------------------------------------------------------
-
     def parse(self) -> Program:
         functions: List[Function] = []
         main_code: List[Op] = []
@@ -217,10 +209,6 @@ class Parser:
             raise ParseError(str(exc)) from exc
 
         return Program(functions, main_code, foreign)
-
-    # ------------------------------------------------------------------
-    # Foreign declarations and shared helpers
-    # ------------------------------------------------------------------
 
     def _parse_foreign(self) -> Foreign:
         """Parse a foreign declaration:  @N "header.h" "symbol" arity ;"""
@@ -358,10 +346,6 @@ class Parser:
         if not self._at_end() and self._current().kind == ";":
             self._advance()
         return then_ops, else_ops
-
-    # ------------------------------------------------------------------
-    # Single operations
-    # ------------------------------------------------------------------
 
     def _parse_single_op(self) -> Op | None:
         tok = self._current()
@@ -611,10 +595,6 @@ class Parser:
                 if op is not None:
                     groups[-1][1].append(op)
         return ("SWITCH", (scrutinee, groups))
-
-    # ------------------------------------------------------------------
-    # Declarations
-    # ------------------------------------------------------------------
 
     def _starts_decl(self, tok: Token) -> bool:
         if tok.kind != "ID":
@@ -928,10 +908,6 @@ class Parser:
         except TypeLayoutError as exc:
             tok = self.tokens[max(self.i - 1, 0)]
             raise ParseError(f"{exc} at {tok.line}:{tok.col}") from exc
-
-    # ------------------------------------------------------------------
-    # Token stream helpers
-    # ------------------------------------------------------------------
 
     def _peek_next_kind(self) -> str | None:
         """Return the kind of the token after the current one, or None at EOF."""

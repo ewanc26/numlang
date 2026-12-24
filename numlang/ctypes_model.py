@@ -68,8 +68,6 @@ class CType:
     size_bytes: int = 0
     align_bytes: int = 1
 
-    # ---- classification ------------------------------------------------
-
     def is_scalar(self) -> bool:
         return self.kind in ("scalar", "pointer")
 
@@ -82,8 +80,6 @@ class CType:
     def struct_id(self) -> int:
         """Identity of a struct definition, shared by qualified copies."""
         return id(self.members)
-
-    # ---- layout --------------------------------------------------------
 
     def cells(self) -> int:
         if self.kind == "scalar" or self.kind == "pointer":
@@ -134,8 +130,6 @@ class CType:
             tag = f" '{self.tag}'" if self.tag else ""
             raise TypeLayoutError(f"use of incomplete type{tag}")
 
-    # ---- qualifiers ----------------------------------------------------
-
     def with_quals(self, extra) -> "CType":
         """Return this type with extra qualifiers applied.
 
@@ -150,8 +144,6 @@ class CType:
 
     def unqualified(self) -> "CType":
         return replace(self, quals=frozenset()) if self.quals else self
-
-    # ---- helpers for struct layout -------------------------------------
 
     def member(self, name: str) -> Member:
         self._need_complete()
