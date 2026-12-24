@@ -54,8 +54,6 @@ class SemanticAnalyzer:
         if errors:
             raise SemanticError("\n".join(errors))
 
-    # ------------------------------------------------------------------
-
     def _check_ops(
         self,
         ops: List[Op],

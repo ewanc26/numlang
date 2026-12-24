@@ -137,10 +137,6 @@ class CCodeGenerator:
         self._frame_top = 0
         self._limit = -1  # file-scope names with index <= limit are visible
 
-    # ------------------------------------------------------------------
-    # Names, storage and scopes
-    # ------------------------------------------------------------------
-
     def _new_label(self) -> int:
         label = self._label_counter
         self._label_counter += 1
@@ -187,9 +183,7 @@ class CCodeGenerator:
     def _sym_base(sym: Symbol) -> str:
         return str(sym.addr) if sym.static else f"_fb + {sym.addr}"
 
-    # ------------------------------------------------------------------
     # Types of lvalues (static, no code emitted)
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _step_type(ct: CType, kind: str, arg) -> CType:
@@ -214,10 +208,6 @@ class CCodeGenerator:
         for kind, arg in lval.path:
             ct = self._step_type(ct, kind, arg)
         return ct
-
-    # ------------------------------------------------------------------
-    # Type checks for assignments and initialisers
-    # ------------------------------------------------------------------
 
     def _check_assign(self, lhs: CType, ops: List[Op]) -> None:
         """Check a single-operand right-hand side against the target type.
@@ -290,10 +280,6 @@ class CCodeGenerator:
             raise SemanticError(
                 "initialiser of a static or file-scope object is not a constant expression"
             )
-
-    # ------------------------------------------------------------------
-    # Initialisers
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _sub_count(ct: CType) -> int:
@@ -432,10 +418,6 @@ class CCodeGenerator:
                 self._declare_local(decl.name, sym)
         return lines
 
-    # ------------------------------------------------------------------
-    # Lvalues
-    # ------------------------------------------------------------------
-
     def _lval_addr(self, lval: LVal, indent: int) -> Tuple[List[str], str, CType]:
         """Emit code that leaves the cell address of lval in a C variable.
 
@@ -515,10 +497,6 @@ class CCodeGenerator:
                 pad + "}",
             ]
         )
-
-    # ------------------------------------------------------------------
-    # Program layout
-    # ------------------------------------------------------------------
 
     def generate(self) -> str:
         self._collect_file_scope()
@@ -711,10 +689,6 @@ class CCodeGenerator:
         lines += main_lines
         return "\n".join(lines) + "\n"
 
-    # ------------------------------------------------------------------
-    # Code emission
-    # ------------------------------------------------------------------
-
     def _emit_body(self, ops: List[Op], indent: int) -> List[str]:
         """Emit a block with its own scope for declarations."""
         self._scopes.append({})
@@ -734,8 +708,6 @@ class CCodeGenerator:
         pad = "    " * indent
         p1 = "    " * (indent + 1)
         lines: List[str] = []
-
-        # ---- Control flow ----------------------------------------
 
         if kind == "IF_BLOCK":
             then_ops, else_ops = value
@@ -809,8 +781,6 @@ class CCodeGenerator:
             lines.append(f"{pad}if (0) goto L_{value};")
             lines.append(f"{pad}L_{value}: ;")
 
-        # ---- Declarations and memory -----------------------------
-
         elif kind == "DECL":
             lines.extend(self._emit_decls(value, indent))
 
@@ -864,13 +834,9 @@ class CCodeGenerator:
         elif kind == "SIZEOF_EXPR":
             lines.append(f"{pad}push({self._lval_type(value).bytes()});")
 
-        # ---- Literals -------------------------------------------
-
         elif kind == "NUM":
             # repr() gives full precision for floats and clean ints
             lines.append(f"{pad}push({value!r});")
-
-        # ---- Arithmetic -----------------------------------------
 
         elif kind == "+":
             lines.append(
@@ -901,8 +867,6 @@ class CCodeGenerator:
             )
             lines.append(f"{pad}  push(fmod(_a, _b)); }}")
 
-        # ---- Comparisons ----------------------------------------
-
         elif kind == "LT":
             lines.append(
                 f"{pad}{{ double _b = pop(); double _a = pop(); push(_a < _b ? 1.0 : 0.0); }}"
@@ -928,8 +892,6 @@ class CCodeGenerator:
                 f"{pad}{{ double _b = pop(); double _a = pop(); push(_a >= _b ? 1.0 : 0.0); }}"
             )
 
-        # ---- Logical --------------------------------------------
-
         elif kind == "NOT":
             lines.append(f"{pad}{{ double _a = pop(); push(_a == 0.0 ? 1.0 : 0.0); }}")
 
@@ -944,8 +906,6 @@ class CCodeGenerator:
                 f"{pad}{{ double _b = pop(); double _a = pop(); "
                 f"push((_a != 0.0 && _b != 0.0) ? 1.0 : 0.0); }}"
             )
-
-        # ---- Math built-ins ------------------------------------
 
         elif kind == "ABS":
             lines.append(f"{pad}push(fabs(pop()));")
@@ -1039,8 +999,6 @@ class CCodeGenerator:
                 f"push((double)(_a % _b)); }}"
             )
 
-        # ---- Bitwise --------------------------------------------
-
         elif kind == "BAND":
             lines.append(
                 f"{pad}{{ int _b = (int)pop(); int _a = (int)pop(); push((double)(_a & _b)); }}"
@@ -1073,8 +1031,6 @@ class CCodeGenerator:
                 f"push((double)(_a >> _b)); }}"
             )
 
-        # ---- Integer division and fixed-size arrays -------------
-
         elif kind == "IDIV":
             lines.append(
                 f"{pad}{{ int _b = (int)pop(); int _a = (int)pop(); "
@@ -1098,12 +1054,8 @@ class CCodeGenerator:
                 f"{pad}{{ int _i = (int)pop(); int _id = (int)pop(); push(*arr_slot(_id, _i)); }}"
             )
 
-        # ---- Explicit conversions -------------------------------
-
         elif kind == "CAST":
             lines.append(f"{pad}push(num_cast(pop(), {value}));")
-
-        # ---- Foreign C calls ------------------------------------
 
         elif kind == "FFI_CALL":
             decl = self._foreign[value]
@@ -1113,8 +1065,6 @@ class CCodeGenerator:
             )
             args = ", ".join(f"_f{k}" for k in range(decl.arity))
             lines.append(f"{pad}{{ {pops} push({decl.symbol}({args})); }}")
-
-        # ---- Stack manipulation ---------------------------------
 
         elif kind == "DUP":
             lines.append(f"{pad}push(peek());")
@@ -1126,8 +1076,6 @@ class CCodeGenerator:
 
         elif kind == "DROP":
             lines.append(f"{pad}pop();")
-
-        # ---- Misc ops ------------------------------------------
 
         elif kind == "DEPTH":
             lines.append(f"{pad}push((double)sp);")
@@ -1148,8 +1096,6 @@ class CCodeGenerator:
         elif kind == "EXIT":
             lines.append(f"{pad}exit((int)pop());")
 
-        # ---- I/O -----------------------------------------------
-
         elif kind == "^":
             lines.append(
                 f'{pad}{{ double _x; if (scanf("%lf", &_x) != 1) exit(1); push(_x); }}'
@@ -1164,8 +1110,6 @@ class CCodeGenerator:
         elif kind == "STRING":
             for code in value:
                 lines.append(f"{pad}putchar({code});")
-
-        # ---- Functions -----------------------------------------
 
         elif kind == "CALL":
             lines.append(f"{pad}func_{value}();")
